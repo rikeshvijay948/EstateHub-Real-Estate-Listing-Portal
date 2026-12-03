@@ -18,6 +18,7 @@ const App = {
     this.setupModals();
     this.setupMobileMenu();
     this.setupCompareDock();
+    this.setupConciergeWidget();
 
     // Listen to favorites update to update header badge dynamically
     window.addEventListener("favoritesUpdated", () => {
@@ -956,6 +957,257 @@ const App = {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  },
+
+  /**
+   * Floating EstateHub Property Concierge Chatbot Widget
+   * Queries live localStorage listings and assists users across every page.
+   */
+  setupConciergeWidget() {
+    if (document.getElementById("conciergeWidget")) return;
+
+    const widget = document.createElement("div");
+    widget.id = "conciergeWidget";
+    widget.className = "concierge-widget";
+    widget.innerHTML = `
+      <div id="conciergePanel" class="concierge-panel" aria-hidden="true">
+        <div class="concierge-header">
+          <div class="concierge-header-info">
+            <div class="concierge-avatar">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 2a4 4 0 0 1 4 4v2h1a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-1v2l-4-2H7a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"></path>
+                <circle cx="9.5" cy="13" r="1"></circle>
+                <circle cx="14.5" cy="13" r="1"></circle>
+              </svg>
+            </div>
+            <div>
+              <div class="concierge-title">EstateHub Advisor</div>
+              <div class="concierge-status"><span class="concierge-dot"></span> Online &bull; Live Inventory Search</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.25rem;">
+            <button type="button" id="conciergeClearBtn" class="concierge-icon-btn" title="Clear Chat History" aria-label="Clear Chat History">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+            <button type="button" id="conciergeCloseBtn" class="concierge-icon-btn" title="Minimize Chat" aria-label="Minimize Chat">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="conciergeMessages" class="concierge-messages"></div>
+
+        <div class="concierge-quick-chips" id="conciergeQuickChips">
+          <button type="button" class="concierge-chip" data-query="Properties under 1 Cr">Under ₹1 Cr</button>
+          <button type="button" class="concierge-chip" data-query="Mumbai">Mumbai Homes</button>
+          <button type="button" class="concierge-chip" data-query="Rent">Rentals</button>
+          <button type="button" class="concierge-chip" data-query="Villa">Villas</button>
+          <button type="button" class="concierge-chip" data-query="EMI and home loan help">EMI Help</button>
+        </div>
+
+        <form id="conciergeForm" class="concierge-input-row">
+          <input type="text" id="conciergeInput" class="concierge-input" placeholder="Ask e.g. '3 BHK in Bangalore' or 'under 2 Cr'..." autocomplete="off" />
+          <button type="submit" class="concierge-send-btn" aria-label="Send message">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <button type="button" id="conciergeFab" class="concierge-fab" aria-label="Open EstateHub Property Advisor">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span class="concierge-fab-label">Ask Advisor</span>
+      </button>
+    `;
+
+    document.body.appendChild(widget);
+
+    const panel = document.getElementById("conciergePanel");
+    const fab = document.getElementById("conciergeFab");
+    const closeBtn = document.getElementById("conciergeCloseBtn");
+    const clearBtn = document.getElementById("conciergeClearBtn");
+    const form = document.getElementById("conciergeForm");
+    const input = document.getElementById("conciergeInput");
+    const messagesEl = document.getElementById("conciergeMessages");
+    const quickChips = document.getElementById("conciergeQuickChips");
+
+    const togglePanel = (forceOpen = null) => {
+      const isOpen = forceOpen !== null ? forceOpen : !panel.classList.contains("open");
+      panel.classList.toggle("open", isOpen);
+      panel.setAttribute("aria-hidden", String(!isOpen));
+      fab.classList.toggle("active", isOpen);
+      if (isOpen && input) {
+        setTimeout(() => input.focus(), 120);
+      }
+    };
+
+    fab.addEventListener("click", () => togglePanel());
+    closeBtn.addEventListener("click", () => togglePanel(false));
+
+    const escapeHtml = (str) => String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    const loadHistory = () => {
+      try {
+        const raw = sessionStorage.getItem("estatehub_concierge_history");
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [{
+        sender: "bot",
+        html: "Hi! I'm your <strong>EstateHub Property Advisor</strong>. Ask me for homes by city, BHK, rental options, budget (e.g. <em>'Under 1 Cr in Chennai'</em>), or listing guidance."
+      }];
+    };
+
+    let history = loadHistory();
+
+    const saveHistory = () => {
+      try {
+        sessionStorage.setItem("estatehub_concierge_history", JSON.stringify(history.slice(-20)));
+      } catch (e) {}
+    };
+
+    const renderMessages = () => {
+      messagesEl.innerHTML = history.map(m => `
+        <div class="concierge-msg concierge-msg-${m.sender}">
+          <div class="concierge-bubble">${m.html}</div>
+        </div>
+      `).join("");
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    };
+
+    const buildBotReply = (queryText) => {
+      const q = queryText.toLowerCase();
+      const allProps = StorageManager.getProperties();
+
+      if (q.includes("emi") || q.includes("loan") || q.includes("mortgage")) {
+        return `You can compute real-time monthly EMI, down payment (10%–50%), and government stamp duty right on any property page! <div style="margin-top:0.5rem;"><a href="./properties.html" class="concierge-inline-link">Browse Properties to Calculate &rarr;</a></div>`;
+      }
+
+      if (q.includes("sell") || q.includes("post") || q.includes("list my")) {
+        return `Listing your property on EstateHub is completely free and takes under 2 minutes! <div style="margin-top:0.5rem;"><a href="./add-property.html" class="concierge-inline-link">Post Your Property Now &rarr;</a></div>`;
+      }
+
+      if (q.includes("visit") || q.includes("tour") || q.includes("contact") || q.includes("agent")) {
+        return `You can schedule an in-person visit or live video tour directly from any property card, or reach our regional hubs anytime. <div style="margin-top:0.5rem;"><a href="./contact.html" class="concierge-inline-link">Contact Advisory Team &rarr;</a></div>`;
+      }
+
+      // Match against live property catalog
+      let matches = [...allProps];
+      if (q.includes("rent")) matches = matches.filter(p => p.listingType === "rent");
+      if (q.includes("sale") || q.includes("buy")) matches = matches.filter(p => p.listingType === "sale");
+
+      const cities = ["mumbai", "bangalore", "bengaluru", "hyderabad", "chennai", "pune", "delhi", "goa", "kolkata", "coimbatore"];
+      const matchedCity = cities.find(c => q.includes(c));
+      if (matchedCity) {
+        const normalized = matchedCity === "bengaluru" ? "bangalore" : matchedCity;
+        matches = matches.filter(p => p.city.toLowerCase().includes(normalized));
+      }
+
+      const types = ["apartment", "villa", "penthouse", "studio", "commercial", "plot"];
+      const matchedType = types.find(t => q.includes(t));
+      if (matchedType) {
+        matches = matches.filter(p => p.propertyType.toLowerCase().includes(matchedType));
+      }
+
+      const bhkMatch = q.match(/(\d)\s*bhk/);
+      if (bhkMatch) {
+        const bhk = Number(bhkMatch[1]);
+        matches = matches.filter(p => Number(p.bedrooms) >= bhk);
+      }
+
+      if (q.includes("under 1 cr") || q.includes("under ₹1 cr") || q.includes("1 crore") || q.includes("budget")) {
+        matches = matches.filter(p => p.listingType === "sale" && p.price <= 10000000);
+      } else if (q.includes("under 2 cr") || q.includes("2 crore")) {
+        matches = matches.filter(p => p.listingType === "sale" && p.price <= 20000000);
+      } else if (q.includes("luxury") || q.includes("premium")) {
+        matches = matches.filter(p => p.price >= 25000000 || p.featured);
+      }
+
+      if (matches.length === allProps.length) {
+        matches = allProps.filter(p =>
+          p.title.toLowerCase().includes(q) ||
+          p.city.toLowerCase().includes(q) ||
+          p.address.toLowerCase().includes(q) ||
+          p.propertyType.toLowerCase().includes(q)
+        );
+      }
+
+      if (matches.length > 0) {
+        const top = matches.slice(0, 3);
+        const cardsHtml = top.map(p => {
+          const thumb = (p.images && p.images[0]) || this.getFallbackImage();
+          return `
+            <a href="./property-details.html?id=${p.id}" class="concierge-prop-card">
+              <img src="${thumb}" alt="${escapeHtml(p.title)}" />
+              <div class="concierge-prop-meta">
+                <div class="concierge-prop-title">${escapeHtml(p.title)}</div>
+                <div class="concierge-prop-sub">${escapeHtml(p.city)} &bull; <strong>${this.formatPrice(p.price, p.listingType)}</strong></div>
+              </div>
+            </a>
+          `;
+        }).join("");
+
+        return `Found <strong>${matches.length} matching ${matches.length === 1 ? "property" : "properties"}</strong> for you:${cardsHtml}<div style="margin-top:0.45rem;"><a href="./properties.html" class="concierge-inline-link">Explore Full Catalog &rarr;</a></div>`;
+      }
+
+      return `I couldn't find an exact match for "<em>${escapeHtml(queryText)}</em>". Try searching by city (<strong>Mumbai</strong>, <strong>Bangalore</strong>, <strong>Goa</strong>) or use our <a href="./properties.html" class="concierge-inline-link">multi-facet directory filter</a>.`;
+    };
+
+    const submitUserMessage = (text) => {
+      const trimmed = (text || "").trim();
+      if (!trimmed) return;
+
+      history.push({ sender: "user", html: escapeHtml(trimmed) });
+      saveHistory();
+      renderMessages();
+
+      const typingNode = document.createElement("div");
+      typingNode.className = "concierge-msg concierge-msg-bot concierge-typing-row";
+      typingNode.innerHTML = `<div class="concierge-bubble"><span class="concierge-typing"><span></span><span></span><span></span></span></div>`;
+      messagesEl.appendChild(typingNode);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      setTimeout(() => {
+        if (typingNode.parentNode) typingNode.parentNode.removeChild(typingNode);
+        const replyHtml = buildBotReply(trimmed);
+        history.push({ sender: "bot", html: replyHtml });
+        saveHistory();
+        renderMessages();
+      }, 360);
+    };
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitUserMessage(input.value);
+      input.value = "";
+    });
+
+    quickChips.querySelectorAll(".concierge-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        submitUserMessage(chip.dataset.query || chip.textContent);
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      sessionStorage.removeItem("estatehub_concierge_history");
+      history = loadHistory();
+      renderMessages();
+    });
+
+    renderMessages();
   }
 };
 
