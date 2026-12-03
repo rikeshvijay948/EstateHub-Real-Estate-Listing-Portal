@@ -15,7 +15,8 @@ const STORAGE_KEYS = {
   TOURS: "estatehub_tours",
   AREA_UNIT: "estatehub_area_unit",
   SAVED_SEARCHES: "estatehub_saved_searches",
-  PRICE_ALERTS: "estatehub_price_alerts"
+  PRICE_ALERTS: "estatehub_price_alerts",
+  WISHLIST_NOTES: "estatehub_wishlist_notes"
 };
 
 const StorageManager = {
@@ -707,6 +708,43 @@ const StorageManager = {
     const filtered = alerts.filter(a => String(a.id) !== String(id));
     localStorage.setItem(STORAGE_KEYS.PRICE_ALERTS, JSON.stringify(filtered));
     window.dispatchEvent(new CustomEvent("priceAlertsUpdated", { detail: { id } }));
+  },
+
+  /* ==========================================================
+     WISHLIST NOTES CRUD
+     ========================================================== */
+  getWishlistNotes() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.WISHLIST_NOTES);
+      return data ? JSON.parse(data) : {};
+    } catch (e) {
+      console.error("Error reading wishlist notes:", e);
+      return {};
+    }
+  },
+
+  getWishlistNote(propertyId) {
+    if (!propertyId) return null;
+    const notes = this.getWishlistNotes();
+    return notes[String(propertyId)] || null;
+  },
+
+  saveWishlistNote(propertyId, noteText, priorityTag = "Shortlisted") {
+    if (!propertyId) return null;
+    const notes = this.getWishlistNotes();
+    const trimmed = (noteText || "").trim();
+    if (!trimmed && (!priorityTag || priorityTag === "Shortlisted")) {
+      delete notes[String(propertyId)];
+    } else {
+      notes[String(propertyId)] = {
+        text: trimmed,
+        tag: priorityTag || "Shortlisted",
+        updatedAt: new Date().toISOString()
+      };
+    }
+    localStorage.setItem(STORAGE_KEYS.WISHLIST_NOTES, JSON.stringify(notes));
+    window.dispatchEvent(new CustomEvent("wishlistNotesUpdated", { detail: { propertyId } }));
+    return notes[String(propertyId)] || null;
   },
 
   /* ==========================================================

@@ -4156,6 +4156,106 @@ ul, ol {
   }
 }
 
+/* --- Favorites Wishlist Summary & Buyer Notes --- */
+.favorites-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.4rem;
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.fav-stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.fav-stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.fav-stat-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.fav-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.fav-card-wrapper .property-card {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  flex: 1;
+}
+
+.fav-note-footer {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+  padding: 0.85rem 1.1rem;
+}
+
+.fav-note-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.fav-note-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  background: var(--brand-light);
+  color: var(--brand);
+}
+
+.fav-note-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--brand);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.15rem 0.3rem;
+}
+
+.fav-note-edit-btn:hover {
+  text-decoration: underline;
+}
+
+.fav-note-preview {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.fav-note-preview.is-empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 
 
 
