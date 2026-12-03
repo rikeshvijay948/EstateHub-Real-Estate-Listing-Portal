@@ -517,6 +517,90 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Market Intelligence & Rent vs Buy ROI Calculator -->
+    <section class="section market-insights-section" id="marketInsightsSection">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Data-Driven Decisions</span>
+          <h2 class="section-title">Market Benchmarks &amp; Buy vs. Rent Analyzer</h2>
+          <p class="section-subtitle">Compare live per-sq.ft benchmarks across major cities and forecast your 10-year home equity vs. renting cost.</p>
+        </div>
+
+        <div class="market-insights-grid">
+          <!-- Left: Live City Price Benchmarks -->
+          <div class="details-card market-benchmarks-card" style="margin-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin: 0;">City Price Intelligence</h3>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0.2rem 0 0;">Computed from live verified listings</p>
+              </div>
+              <span class="badge badge-sale" style="font-size: 0.75rem;">Live Inventory Index</span>
+            </div>
+
+            <div id="cityBenchmarksList" class="city-benchmarks-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Right: Interactive Buy vs Rent ROI Calculator -->
+          <div class="details-card roi-calculator-card" style="margin-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin: 0;">10-Year Buy vs. Rent ROI Estimator</h3>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0.2rem 0 0;">Compare long-term equity growth against cumulative rent</p>
+              </div>
+              <span id="roiVerdictBadge" class="badge badge-rent" style="font-size: 0.75rem; font-weight: 700;">Buying Wins</span>
+            </div>
+
+            <div class="roi-sliders-stack">
+              <div class="roi-slider-group">
+                <label class="form-label" style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+                  <span>Target Home Price</span>
+                  <strong id="roiPriceVal" style="color: var(--brand);">₹1.50 Cr</strong>
+                </label>
+                <input type="range" id="roiPriceInput" min="5000000" max="50000000" step="500000" value="15000000" class="calc-slider" oninput="updateRoiCalculator()" />
+              </div>
+
+              <div class="roi-slider-group">
+                <label class="form-label" style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+                  <span>Monthly Rent Alternative</span>
+                  <strong id="roiRentVal" style="color: var(--brand);">₹55,000 / mo</strong>
+                </label>
+                <input type="range" id="roiRentInput" min="15000" max="250000" step="2500" value="55000" class="calc-slider" oninput="updateRoiCalculator()" />
+              </div>
+
+              <div class="roi-slider-group">
+                <label class="form-label" style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+                  <span>Expected Annual Appreciation</span>
+                  <strong id="roiAppreciationVal" style="color: var(--brand);">8.5% / yr</strong>
+                </label>
+                <input type="range" id="roiAppreciationInput" min="4" max="15" step="0.5" value="8.5" class="calc-slider" oninput="updateRoiCalculator()" />
+              </div>
+            </div>
+
+            <div class="roi-comparison-results">
+              <div class="roi-result-box">
+                <span class="roi-res-label">10-Yr Projected Property Value</span>
+                <strong id="roiFutureValue" class="roi-res-num" style="color: var(--brand);">₹0</strong>
+                <span id="roiNetGain" class="roi-res-sub">Equity gain: +₹0</span>
+              </div>
+              <div class="roi-result-box">
+                <span class="roi-res-label">10-Yr Cumulative Rent Outflow</span>
+                <strong id="roiTotalRent" class="roi-res-num" style="color: var(--danger);">₹0</strong>
+                <span class="roi-res-sub">Includes 7% annual rent escalation</span>
+              </div>
+            </div>
+
+            <div class="roi-summary-banner" id="roiSummaryText">
+              Calculating long-term wealth advantage...
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Recently Viewed Properties Section -->
     <section class="section" id="homeRecentlyViewedSection" style="display: none; background-color: var(--bg-alt);">
       <div class="container">
@@ -642,6 +726,18 @@
       // Render Featured Properties
       renderHomeFeatured();
 
+      // Render City Price Benchmarks & Buy vs Rent ROI Calculator
+      renderCityBenchmarks();
+      updateRoiCalculator();
+
+      window.addEventListener("currencyChanged", () => {
+        renderCityBenchmarks();
+        updateRoiCalculator();
+      });
+      window.addEventListener("areaUnitChanged", () => {
+        renderCityBenchmarks();
+      });
+
       // Render Recently Viewed Properties
       App.renderRecentlyViewedGrid("homeRecentlyViewedGrid", "homeRecentlyViewedSection");
       window.addEventListener("recentlyViewedUpdated", () => {
@@ -672,6 +768,107 @@
       const props = StorageManager.getProperties();
       const featured = props.filter(p => p.featured).slice(0, 3);
       grid.innerHTML = featured.map(p => App.createPropertyCard(p)).join("");
+    }
+
+    function renderCityBenchmarks() {
+      const container = document.getElementById("cityBenchmarksList");
+      if (!container) return;
+
+      const props = StorageManager.getProperties().filter(p => p.listingType === "sale" && p.area > 0);
+      const byCity = {};
+
+      props.forEach(p => {
+        if (!byCity[p.city]) {
+          byCity[p.city] = { city: p.city, count: 0, totalPrice: 0, totalArea: 0 };
+        }
+        byCity[p.city].count += 1;
+        byCity[p.city].totalPrice += Number(p.price) || 0;
+        byCity[p.city].totalArea += Number(p.area) || 0;
+      });
+
+      const unitKey = App.getAreaUnit();
+      const unitInfo = App.AREA_UNITS[unitKey] || App.AREA_UNITS.sqft;
+
+      const summary = Object.values(byCity)
+        .map(c => {
+          const convertedTotalArea = c.totalArea * unitInfo.factor;
+          return {
+            ...c,
+            avgPricePerUnit: convertedTotalArea > 0 ? Math.round(c.totalPrice / convertedTotalArea) : 0,
+            avgTicket: Math.round(c.totalPrice / c.count)
+          };
+        })
+        .sort((a, b) => b.avgPricePerUnit - a.avgPricePerUnit)
+        .slice(0, 5);
+
+      const maxPerUnit = Math.max(...summary.map(s => s.avgPricePerUnit), 1);
+
+      container.innerHTML = summary.map(item => {
+        const pct = Math.max(18, Math.round((item.avgPricePerUnit / maxPerUnit) * 100));
+        return `
+          <a href="./properties.html?city=${encodeURIComponent(item.city)}" class="city-benchmark-row">
+            <div class="city-bm-top">
+              <div>
+                <strong class="city-bm-name">${item.city}</strong>
+                <span class="city-bm-count">${item.count} sale listing${item.count === 1 ? "" : "s"}</span>
+              </div>
+              <div style="text-align: right;">
+                <strong class="city-bm-rate">${App.formatPrice(item.avgPricePerUnit, "sale")} / ${unitInfo.label}</strong>
+                <span class="city-bm-avg">Avg: ${App.formatPrice(item.avgTicket, "sale")}</span>
+              </div>
+            </div>
+            <div class="city-bm-bar-track">
+              <div class="city-bm-bar-fill" style="width: ${pct}%;"></div>
+            </div>
+          </a>
+        `;
+      }).join("");
+    }
+
+    function updateRoiCalculator() {
+      const priceInput = document.getElementById("roiPriceInput");
+      const rentInput = document.getElementById("roiRentInput");
+      const appInput = document.getElementById("roiAppreciationInput");
+      if (!priceInput || !rentInput || !appInput) return;
+
+      const homePrice = Number(priceInput.value);
+      const monthlyRent = Number(rentInput.value);
+      const annualApp = Number(appInput.value) / 100;
+      const years = 10;
+
+      document.getElementById("roiPriceVal").textContent = App.formatPrice(homePrice, "sale");
+      document.getElementById("roiRentVal").textContent = App.formatPrice(monthlyRent, "rent");
+      document.getElementById("roiAppreciationVal").textContent = `${(annualApp * 100).toFixed(1)}% / yr`;
+
+      const futureHomeVal = Math.round(homePrice * Math.pow(1 + annualApp, years));
+      const equityAppreciation = futureHomeVal - homePrice;
+
+      // Sum 10 years of rent with 7% yearly escalation
+      let cumulativeRent = 0;
+      let yrRent = monthlyRent * 12;
+      for (let i = 0; i < years; i++) {
+        cumulativeRent += yrRent;
+        yrRent *= 1.07;
+      }
+      cumulativeRent = Math.round(cumulativeRent);
+
+      document.getElementById("roiFutureValue").textContent = App.formatPrice(futureHomeVal, "sale");
+      document.getElementById("roiNetGain").textContent = `Appreciation: +${App.formatPrice(equityAppreciation, "sale")}`;
+      document.getElementById("roiTotalRent").textContent = App.formatPrice(cumulativeRent, "sale");
+
+      const diff = equityAppreciation - cumulativeRent;
+      const badge = document.getElementById("roiVerdictBadge");
+      const summary = document.getElementById("roiSummaryText");
+
+      if (diff >= 0) {
+        badge.className = "badge badge-rent";
+        badge.textContent = "Buying Leads Equity";
+        summary.innerHTML = `<strong>Strategic Advantage:</strong> Over 10 years, property appreciation outpaces zero-equity rent spending by <strong>${App.formatPrice(Math.abs(diff), "sale")}</strong>.`;
+      } else {
+        badge.className = "badge badge-sale";
+        badge.textContent = "Rent & Invest Flex";
+        summary.innerHTML = `<strong>Balanced Insight:</strong> At this rent-to-price ratio, total rent is lower than appreciation gain threshold by <strong>${App.formatPrice(Math.abs(diff), "sale")}</strong> unless appreciation exceeds ${(annualApp * 100 + 1.5).toFixed(1)}%.`;
+      }
     }
   </script>
 </body>
