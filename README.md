@@ -35,7 +35,9 @@
 - **🖼️ Fullscreen Image Gallery Lightbox**: Immersive full-viewport lightbox viewer with keyboard navigation (Left/Right arrow keys, Escape), photo counters, and thumbnail filmstrip.
 - **🔔 Saved Search Alerts & Manager**: Save complex filter criteria with 1 click, track live matching inventory in real-time, and re-run searches instantly from the Dashboard.
 - **💰 Financial Calculator**: Real-time Home Loan EMI calculator with sliders for principal, interest rate, and tenure.
-- **❤️ Favorites & Wishlist**: Toggle favorites from any property card; saves instantly to `localStorage` with header counter badge synchronization and dedicated wishlist management page.
+- **🤖 Floating AI Property Concierge Chatbot**: Available across all pages; parses natural language queries against live `localStorage` inventory (city, BHK, rentals, budget thresholds) and persists session chat history.
+- **📈 City Price Benchmarks & 10-Year Buy vs. Rent ROI Analyzer**: Interactive homepage market intelligence bar chart computed live from verified listings plus a 10-year home appreciation vs. rent outflow break-even calculator.
+- **❤️ Favorites Wishlist, Analytics & Buyer Notes**: Portfolio summary metrics (saved count, total asking value, average area), priority decision tags, custom buyer annotations (`localStorage`), and 1-click wishlist CSV export.
 - **✍️ Full Property CRUD**: Add, edit, view, and delete property listings with automated form validation, image URL previews, and toast feedback.
 - **📊 Agent & Seller Dashboard**: Interactive dashboard showcasing metrics (Total Listings, Active Listings, Inquiries, Site Visits), property inventory manager, customer inquiries, and tour bookings.
 - **📬 Customer Inquiry System**: "Contact Agent" inquiry modal pre-populating property metadata, capturing buyer inquiries directly to the agent's dashboard.
@@ -125,6 +127,7 @@ The simulated client-side database manages state under the following keys:
 - `estatehub_tours`: Scheduled in-person and video tour bookings.
 - `estatehub_saved_searches`: Saved search criteria and instant alert configurations.
 - `estatehub_price_alerts`: Price drop subscriptions with target thresholds and contact channels.
+- `estatehub_wishlist_notes`: Personal buyer annotations and priority tags attached to favorited properties.
 - `estatehub_currency`: Selected display currency (INR, USD, EUR, AED, GBP).
 - `estatehub_area_unit`: Selected measurement unit (`sqft`, `sqm`, `sqyd`).
 - `estatehub_view_mode`: Preferred catalog layout (`grid` or `list`).
