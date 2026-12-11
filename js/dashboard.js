@@ -21,19 +21,28 @@ const DashboardController = {
     this.renderToursTable();
     this.renderSavedSearchesTable();
     this.renderPriceAlertsTable();
+    this.renderPortfolioAnalytics();
     this.bindEvents();
 
     window.addEventListener("toursUpdated", () => {
       this.renderMetrics();
       this.renderToursTable();
+      this.renderPortfolioAnalytics();
     });
 
     window.addEventListener("savedSearchesUpdated", () => {
       this.renderSavedSearchesTable();
+      this.renderPortfolioAnalytics();
     });
 
     window.addEventListener("priceAlertsUpdated", () => {
       this.renderPriceAlertsTable();
+      this.renderPortfolioAnalytics();
+    });
+
+    window.addEventListener("currencyChanged", () => {
+      this.renderPriceAlertsTable();
+      this.renderPortfolioAnalytics();
     });
   },
 
@@ -522,6 +531,124 @@ const DashboardController = {
     StorageManager.deletePriceAlert(id);
     App.showToast("Price drop alert unsubscribed.", "info");
     this.renderPriceAlertsTable();
+  },
+
+  /**
+   * Renders Portfolio Valuation, Category Breakdown, City Value & Lead Funnel Analytics.
+   */
+  renderPortfolioAnalytics() {
+    const kpiGrid = document.getElementById("analyticsKpiGrid");
+    const catBars = document.getElementById("analyticsCategoryBars");
+    const cityBars = document.getElementById("analyticsCityBars");
+    const funnelEl = document.getElementById("analyticsFunnelSteps");
+    if (!kpiGrid || !catBars || !cityBars || !funnelEl) return;
+
+    const properties = StorageManager.getProperties();
+    const inquiries = StorageManager.getInquiries();
+    const tours = StorageManager.getTours();
+    const alerts = StorageManager.getPriceAlerts();
+    const favorites = StorageManager.getFavorites();
+
+    const saleProps = properties.filter(p => p.listingType === "sale");
+    const rentProps = properties.filter(p => p.listingType === "rent");
+    const totalSaleValue = saleProps.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+    const avgSaleTicket = saleProps.length > 0 ? Math.round(totalSaleValue / saleProps.length) : 0;
+    const monthlyRentPotential = rentProps.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+    const featuredPct = properties.length > 0
+      ? Math.round((properties.filter(p => p.featured).length / properties.length) * 100)
+      : 0;
+
+    kpiGrid.innerHTML = `
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Sale Portfolio Valuation</span>
+        <strong class="dash-kpi-val" style="color: var(--brand);">${App.formatPrice(totalSaleValue, "sale")}</strong>
+        <span class="dash-kpi-sub">${saleProps.length} active sale assets</span>
+      </div>
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Avg. Sale Ticket Size</span>
+        <strong class="dash-kpi-val">${App.formatPrice(avgSaleTicket, "sale")}</strong>
+        <span class="dash-kpi-sub">Across verified cities</span>
+      </div>
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Monthly Rental Roll</span>
+        <strong class="dash-kpi-val" style="color: #10b981;">${App.formatPrice(monthlyRentPotential, "rent")}</strong>
+        <span class="dash-kpi-sub">${rentProps.length} active rental units</span>
+      </div>
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Featured Share</span>
+        <strong class="dash-kpi-val">${featuredPct}%</strong>
+        <span class="dash-kpi-sub">Promoted inventory ratio</span>
+      </div>
+    `;
+
+    // Category distribution
+    const catCounts = {};
+    properties.forEach(p => {
+      const cat = p.propertyType || "Other";
+      catCounts[cat] = (catCounts[cat] || 0) + 1;
+    });
+    const catRows = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+    const totalCount = Math.max(properties.length, 1);
+
+    catBars.innerHTML = catRows.map(([cat, count]) => {
+      const pct = Math.round((count / totalCount) * 100);
+      return `
+        <div class="dash-bar-item">
+          <div class="dash-bar-labels">
+            <strong>${cat}</strong>
+            <span>${count} listing${count === 1 ? "" : "s"} (${pct}%)</span>
+          </div>
+          <div class="dash-bar-track">
+            <div class="dash-bar-fill" style="width: ${Math.max(8, pct)}%;"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // Top cities by valuation
+    const cityVals = {};
+    saleProps.forEach(p => {
+      const city = p.city || "Other";
+      if (!cityVals[city]) cityVals[city] = { city, value: 0, count: 0 };
+      cityVals[city].value += Number(p.price) || 0;
+      cityVals[city].count += 1;
+    });
+    const topCities = Object.values(cityVals).sort((a, b) => b.value - a.value).slice(0, 5);
+    const maxCityVal = Math.max(...topCities.map(c => c.value), 1);
+
+    cityBars.innerHTML = topCities.length === 0
+      ? `<p style="font-size: 0.85rem; color: var(--text-muted);">No sale properties available to rank by city.</p>`
+      : topCities.map(c => {
+          const pct = Math.max(12, Math.round((c.value / maxCityVal) * 100));
+          return `
+            <div class="dash-bar-item">
+              <div class="dash-bar-labels">
+                <strong>${c.city} (${c.count})</strong>
+                <span>${App.formatPrice(c.value, "sale")}</span>
+              </div>
+              <div class="dash-bar-track">
+                <div class="dash-bar-fill dash-bar-fill-green" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+    // Conversion Funnel
+    const funnelStages = [
+      { label: "Active Listings", val: properties.length, desc: "Published catalog supply" },
+      { label: "Saved + Price Alerts", val: favorites.length + alerts.length, desc: "High-intent buyer watchlists" },
+      { label: "Customer Inquiries", val: inquiries.length, desc: "Direct lead messages received" },
+      { label: "Scheduled Site Tours", val: tours.length, desc: "Confirmed in-person / video visits" }
+    ];
+
+    funnelEl.innerHTML = funnelStages.map((s, idx) => `
+      <div class="dash-funnel-card">
+        <div class="dash-funnel-step">Stage ${idx + 1}</div>
+        <div class="dash-funnel-num">${s.val}</div>
+        <div class="dash-funnel-label">${s.label}</div>
+        <div class="dash-funnel-desc">${s.desc}</div>
+      </div>
+    `).join("");
   },
 
   toggleExportMenu(e) {
