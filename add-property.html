@@ -76,6 +76,18 @@
       <p id="formPageSubtitle" style="color: var(--text-muted); font-size: 1rem; margin-top: 0.25rem;">
         Fill in the specifications, amenities, and photos below to list your verified property on EstateHub.
       </p>
+
+      <!-- Live Listing Completeness Meter -->
+      <div class="listing-score-banner">
+        <div class="listing-score-top">
+          <span>Listing Quality &amp; Completeness Score</span>
+          <strong id="listingScorePct" style="color: var(--brand);">0%</strong>
+        </div>
+        <div class="listing-score-track">
+          <div id="listingScoreBar" class="listing-score-fill" style="width: 0%;"></div>
+        </div>
+        <div id="listingScoreHint" class="listing-score-hint">Complete photos, detailed description, and amenities to rank higher in buyer searches.</div>
+      </div>
     </div>
   </div>
 
@@ -192,6 +204,7 @@
             <div class="form-group">
               <label class="form-label">Super Area (sq.ft) <span class="required">*</span></label>
               <input type="number" id="propArea" class="form-control" placeholder="e.g. 1850" required />
+              <span id="areaUnitHelper" style="font-size: 0.75rem; color: var(--brand); font-weight: 600; margin-top: 0.25rem; display: block;"></span>
             </div>
 
             <div class="form-group">
@@ -278,6 +291,16 @@
           <div class="form-group">
             <label class="form-label">Additional Photo 3 (URL)</label>
             <input type="url" id="propImg3" class="form-control" placeholder="https://images.unsplash.com/..." value="https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80" />
+          </div>
+
+          <!-- Live Image Thumbnail Preview Grid -->
+          <div class="form-image-preview-wrap">
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.65rem;">
+              Live Gallery Thumbnail Preview
+            </div>
+            <div id="propImagePreviewGrid" class="form-image-preview-grid">
+              <!-- Populated dynamically -->
+            </div>
           </div>
         </div>
 
@@ -429,7 +452,105 @@
 
       priceInput.addEventListener("input", updatePriceHelper);
       listingTypeSelect.addEventListener("change", updatePriceHelper);
+
+      // Area live conversion helper
+      const areaInput = document.getElementById("propArea");
+      const areaHelper = document.getElementById("areaUnitHelper");
+      const updateAreaHelper = () => {
+        const sqft = Number(areaInput.value);
+        if (sqft > 0) {
+          const sqm = (sqft * 0.092903).toFixed(1);
+          const sqyd = (sqft * 0.111111).toFixed(1);
+          areaHelper.textContent = `≈ ${sqm} sq.m  |  ${sqyd} sq.yd (Gaj)`;
+        } else {
+          areaHelper.textContent = "";
+        }
+      };
+      areaInput.addEventListener("input", updateAreaHelper);
+
+      // Live Image Gallery Preview & Completeness Score
+      ["propImg1", "propImg2", "propImg3"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", () => {
+          renderFormImagePreviews();
+          updateListingCompleteness();
+        });
+      });
+
+      document.getElementById("propertySubmissionForm").addEventListener("input", updateListingCompleteness);
+      document.getElementById("propertySubmissionForm").addEventListener("change", updateListingCompleteness);
+
+      updatePriceHelper();
+      updateAreaHelper();
+      renderFormImagePreviews();
+      updateListingCompleteness();
     });
+
+    function renderFormImagePreviews() {
+      const grid = document.getElementById("propImagePreviewGrid");
+      if (!grid) return;
+
+      const slots = [
+        { label: "Cover Photo", url: document.getElementById("propImg1")?.value.trim() },
+        { label: "Interior 2", url: document.getElementById("propImg2")?.value.trim() },
+        { label: "Interior 3", url: document.getElementById("propImg3")?.value.trim() }
+      ];
+
+      grid.innerHTML = slots.map(slot => {
+        if (!slot.url) {
+          return `
+            <div class="form-preview-card is-empty">
+              <span>${slot.label}</span>
+              <small>No URL provided</small>
+            </div>
+          `;
+        }
+        return `
+          <div class="form-preview-card">
+            <img src="${slot.url}" alt="${slot.label}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div class="form-preview-broken" style="display: none;">Invalid / Unreachable URL</div>
+            <span class="form-preview-badge">${slot.label}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateListingCompleteness() {
+      const checks = [
+        Boolean(document.getElementById("propTitle")?.value.trim().length >= 8),
+        Boolean(Number(document.getElementById("propPrice")?.value) > 0),
+        Boolean(document.getElementById("propDescription")?.value.trim().length >= 30),
+        Boolean(document.getElementById("propAddress")?.value.trim().length >= 5),
+        Boolean(document.getElementById("propState")?.value.trim().length >= 2),
+        Boolean(document.getElementById("propPincode")?.value.trim().length >= 5),
+        Boolean(Number(document.getElementById("propArea")?.value) > 0),
+        Boolean(document.querySelectorAll("input[name='amenityCb']:checked").length >= 3),
+        Boolean(document.getElementById("propImg1")?.value.trim()),
+        Boolean(document.getElementById("propImg2")?.value.trim() && document.getElementById("propImg3")?.value.trim())
+      ];
+
+      const passed = checks.filter(Boolean).length;
+      const pct = Math.round((passed / checks.length) * 100);
+
+      const pctEl = document.getElementById("listingScorePct");
+      const barEl = document.getElementById("listingScoreBar");
+      const hintEl = document.getElementById("listingScoreHint");
+
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.style.background = pct >= 80 ? "#10b981" : (pct >= 50 ? "var(--brand)" : "#f59e0b");
+      }
+      if (hintEl) {
+        if (pct === 100) {
+          hintEl.textContent = "Excellent! 100% verified quality — ready for top placement in buyer results.";
+        } else if (pct >= 70) {
+          hintEl.textContent = "Great progress! Complete remaining fields and 3 photos for maximum buyer trust.";
+        } else {
+          hintEl.textContent = "Complete photos, detailed description, and amenities to rank higher in buyer searches.";
+        }
+      }
+    }
 
     function loadPropertyForEdit(id) {
       const prop = StorageManager.getPropertyById(id);
