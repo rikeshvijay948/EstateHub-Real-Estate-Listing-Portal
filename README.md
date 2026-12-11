@@ -38,8 +38,9 @@
 - **🤖 Floating AI Property Concierge Chatbot**: Available across all pages; parses natural language queries against live `localStorage` inventory (city, BHK, rentals, budget thresholds) and persists session chat history.
 - **📈 City Price Benchmarks & 10-Year Buy vs. Rent ROI Analyzer**: Interactive homepage market intelligence bar chart computed live from verified listings plus a 10-year home appreciation vs. rent outflow break-even calculator.
 - **❤️ Favorites Wishlist, Analytics & Buyer Notes**: Portfolio summary metrics (saved count, total asking value, average area), priority decision tags, custom buyer annotations (`localStorage`), and 1-click wishlist CSV export.
-- **✍️ Full Property CRUD**: Add, edit, view, and delete property listings with automated form validation, image URL previews, and toast feedback.
-- **📊 Agent & Seller Dashboard**: Interactive dashboard showcasing metrics (Total Listings, Active Listings, Inquiries, Site Visits), property inventory manager, customer inquiries, and tour bookings.
+- **💳 Home Loan Eligibility & Budget Finder**: Interactive affordability calculator on the directory calculating safe FOIR EMI capacity, eligible loan principal, and 1-click max-budget listing filtering.
+- **✍️ Full Property CRUD & Live Quality Scorer**: Add, edit, view, and delete property listings with real-time image URL thumbnail previews, multi-unit area conversion helpers, and a live 0–100% listing completeness meter.
+- **📊 Agent Dashboard & Portfolio Analytics**: Interactive dashboard showcasing metrics, property inventory CRUD, inquiries, site tours, saved searches, price alerts, plus live **Portfolio Valuation, Category Mix, and Lead Conversion Funnel** analytics.
 - **📬 Customer Inquiry System**: "Contact Agent" inquiry modal pre-populating property metadata, capturing buyer inquiries directly to the agent's dashboard.
 - **🔐 Simulated Authentication**: Client-side session management with 1-click **Demo Agent** and **Demo Buyer** login options for instant portfolio review.
 - **📱 Responsive & Accessible**: Mobile navigation drawer, fluid typography, subtle shadows, and responsive layouts across desktops, tablets, and phones.
