@@ -253,6 +253,16 @@
               </button>
             </div>
 
+            <button type="button" class="btn btn-outline btn-sm" id="toggleBudgetDrawerBtn" onclick="PropertiesController.toggleBudgetDrawer()" title="Calculate Your Home Affordability Budget" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                <line x1="8" y1="6" x2="16" y2="6"></line>
+                <line x1="8" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="12" y2="14"></line>
+              </svg>
+              <span>Budget Finder</span>
+            </button>
+
             <button type="button" class="btn btn-outline btn-sm" id="openSaveSearchBtn" onclick="PropertiesController.openSaveSearchModal()" title="Save Search Alert" style="display: inline-flex; align-items: center; gap: 0.35rem;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
@@ -267,6 +277,59 @@
                 <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
               <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Home Loan Eligibility & Budget Finder Drawer -->
+        <div id="budgetEstimatorDrawer" class="budget-drawer" style="display: none;">
+          <div class="budget-drawer-header">
+            <div>
+              <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--primary); margin: 0;">Home Loan Eligibility &amp; Max Budget Finder</h3>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.2rem 0 0;">Estimate your safe purchase budget using standard 50% FOIR bank norms (8.5% p.a. + 20% down payment)</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="PropertiesController.toggleBudgetDrawer()">Close &times;</button>
+          </div>
+
+          <div class="budget-drawer-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size: 0.8rem;">Monthly Household Income (₹)</label>
+              <input type="number" id="eligIncomeInput" class="form-control" value="250000" min="25000" step="10000" oninput="PropertiesController.recalculateAffordability()" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size: 0.8rem;">Existing Monthly EMIs (₹)</label>
+              <input type="number" id="eligObligationsInput" class="form-control" value="25000" min="0" step="5000" oninput="PropertiesController.recalculateAffordability()" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size: 0.8rem;">Loan Tenure (Years)</label>
+              <select id="eligTenureSelect" class="form-select" onchange="PropertiesController.recalculateAffordability()">
+                <option value="15">15 Years</option>
+                <option value="20" selected>20 Years</option>
+                <option value="25">25 Years</option>
+                <option value="30">30 Years</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="budget-drawer-footer">
+            <div class="budget-metrics-inline">
+              <div>
+                <span class="budget-metric-label">Safe Monthly EMI</span>
+                <strong id="eligSafeEmiVal" class="budget-metric-num">₹1,00,000</strong>
+              </div>
+              <div>
+                <span class="budget-metric-label">Eligible Loan</span>
+                <strong id="eligLoanVal" class="budget-metric-num">₹1.15 Cr</strong>
+              </div>
+              <div>
+                <span class="budget-metric-label">Max Property Budget</span>
+                <strong id="eligMaxBudgetVal" class="budget-metric-num" style="color: var(--brand);">₹1.44 Cr</strong>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="PropertiesController.applyAffordabilityFilter()">
+              Filter Within My Budget &rarr;
             </button>
           </div>
         </div>

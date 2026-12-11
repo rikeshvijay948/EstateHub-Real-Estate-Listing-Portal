@@ -28,6 +28,7 @@ const PropertiesController = {
     this.initViewMode();
     this.bindEvents();
     this.syncFormControls();
+    this.recalculateAffordability();
     this.applyFilters();
   },
 
@@ -237,6 +238,10 @@ const PropertiesController = {
         this.resetFilters();
       });
     }
+
+    window.addEventListener("currencyChanged", () => {
+      this.recalculateAffordability();
+    });
   },
 
   /**
@@ -701,6 +706,84 @@ const PropertiesController = {
 
     App.exportToCsv(`estatehub-search-results-${timestamp}.csv`, headers, rows);
     App.showToast(`Exported ${list.length} search results to CSV!`, "success");
+  },
+
+  computedAffordableBudget: 0,
+
+  /**
+   * Toggles the Home Loan Eligibility & Affordability Budget Finder drawer.
+   */
+  toggleBudgetDrawer() {
+    const drawer = document.getElementById("budgetEstimatorDrawer");
+    const btn = document.getElementById("toggleBudgetDrawerBtn");
+    if (!drawer) return;
+
+    const isHidden = drawer.style.display === "none" || !drawer.style.display;
+    drawer.style.display = isHidden ? "block" : "none";
+    if (btn) btn.classList.toggle("active", isHidden);
+    if (isHidden) {
+      this.recalculateAffordability();
+    }
+  },
+
+  /**
+   * Computes eligible home loan and safe property budget based on income & obligations.
+   */
+  recalculateAffordability() {
+    const incomeEl = document.getElementById("eligIncomeInput");
+    const obligEl = document.getElementById("eligObligationsInput");
+    const tenureEl = document.getElementById("eligTenureSelect");
+    if (!incomeEl || !obligEl || !tenureEl) return;
+
+    const income = Math.max(0, Number(incomeEl.value) || 0);
+    const obligations = Math.max(0, Number(obligEl.value) || 0);
+    const years = Number(tenureEl.value) || 20;
+
+    // 50% FOIR ceiling minus existing monthly commitments
+    const safeEmi = Math.max(0, Math.round(income * 0.50 - obligations));
+    const monthlyRate = 0.085 / 12;
+    const months = years * 12;
+
+    const loanPrincipal = safeEmi > 0
+      ? Math.round(safeEmi * ((1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate))
+      : 0;
+
+    // Assume 20% down payment (80% LTV)
+    const maxBudget = loanPrincipal > 0
+      ? Math.round((loanPrincipal / 0.80) / 100000) * 100000
+      : 0;
+
+    this.computedAffordableBudget = maxBudget;
+
+    const emiOut = document.getElementById("eligSafeEmiVal");
+    const loanOut = document.getElementById("eligLoanVal");
+    const budgetOut = document.getElementById("eligMaxBudgetVal");
+
+    if (emiOut) emiOut.textContent = App.formatPrice(safeEmi, "sale");
+    if (loanOut) loanOut.textContent = App.formatPrice(loanPrincipal, "sale");
+    if (budgetOut) budgetOut.textContent = App.formatPrice(maxBudget, "sale");
+  },
+
+  /**
+   * Applies calculated max budget to the active search filters.
+   */
+  applyAffordabilityFilter() {
+    this.recalculateAffordability();
+    if (!this.computedAffordableBudget || this.computedAffordableBudget <= 0) {
+      App.showToast("Increase monthly income or reduce obligations to calculate a valid budget.", "warning");
+      return;
+    }
+
+    this.filters.listingType = "sale";
+    this.filters.minPrice = null;
+    this.filters.maxPrice = this.computedAffordableBudget;
+
+    const minInput = document.getElementById("filterMinPrice");
+    if (minInput) minInput.value = "";
+
+    this.syncFormControls();
+    this.applyFilters();
+    App.showToast(`Showing sale properties under ${App.formatPrice(this.computedAffordableBudget, "sale")}!`, "success");
   }
 };
 
