@@ -41,8 +41,9 @@
 - **💳 Home Loan Eligibility & Budget Finder**: Interactive affordability calculator on the directory calculating safe FOIR EMI capacity, eligible loan principal, and 1-click max-budget listing filtering.
 - **✍️ Full Property CRUD & Live Quality Scorer**: Add, edit, view, and delete property listings with real-time image URL thumbnail previews, multi-unit area conversion helpers, and a live 0–100% listing completeness meter.
 - **📊 Agent Dashboard & Portfolio Analytics**: Interactive dashboard showcasing metrics, property inventory CRUD, inquiries, site tours, saved searches, price alerts, plus live **Portfolio Valuation, Category Mix, and Lead Conversion Funnel** analytics.
-- **📬 Customer Inquiry System**: "Contact Agent" inquiry modal pre-populating property metadata, capturing buyer inquiries directly to the agent's dashboard.
-- **🔐 Simulated Authentication**: Client-side session management with 1-click **Demo Agent** and **Demo Buyer** login options for instant portfolio review.
+- **📉 Market Valuation Snapshot & 5-Year SVG Sparkline**: Compares per-unit property rates against city peers, estimates monthly rental yield (~3.6% p.a.), and renders a responsive 5-year locality appreciation trend chart on property details.
+- **📬 Customer Inquiry & Interactive Support Hub**: "Contact Agent" inquiry modal plus a dedicated Contact page featuring live FAQ keyword search, Expand/Collapse controls, and 1-click regional advisory hub routing.
+- **🔐 Authentication & Password Strength UX**: Client-side session management with 1-click **Demo Agent** / **Demo Buyer** login, password show/hide toggles, and real-time password strength & confirmation feedback.
 - **📱 Responsive & Accessible**: Mobile navigation drawer, fluid typography, subtle shadows, and responsive layouts across desktops, tablets, and phones.
 
 ---
