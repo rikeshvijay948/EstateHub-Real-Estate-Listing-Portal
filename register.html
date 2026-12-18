@@ -123,12 +123,48 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
           <div class="form-group">
             <label class="form-label" for="regPassword">Password <span class="required">*</span></label>
-            <input type="password" id="regPassword" class="form-control" placeholder="Min 6 chars" required minlength="6" />
+            <div class="input-with-toggle">
+              <input type="password" id="regPassword" class="form-control" placeholder="Min 6 chars" required minlength="6" oninput="updatePasswordStrength()" />
+              <button type="button" class="password-toggle-btn" onclick="toggleRegPassword('regPassword', this)" aria-label="Show password" title="Show / Hide Password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="regConfirmPassword">Confirm Password <span class="required">*</span></label>
-            <input type="password" id="regConfirmPassword" class="form-control" placeholder="Re-enter" required minlength="6" />
+            <div class="input-with-toggle">
+              <input type="password" id="regConfirmPassword" class="form-control" placeholder="Re-enter" required minlength="6" oninput="updatePasswordStrength()" />
+              <button type="button" class="password-toggle-btn" onclick="toggleRegPassword('regConfirmPassword', this)" aria-label="Show password" title="Show / Hide Password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Password Strength & Match Feedback -->
+        <div id="pwdStrengthBox" class="pwd-strength-box" style="display: none;">
+          <div class="pwd-strength-header">
+            <span>Password Strength:</span>
+            <strong id="pwdStrengthLabel">Weak</strong>
+          </div>
+          <div class="pwd-strength-bars">
+            <span class="pwd-bar" id="pwdBar1"></span>
+            <span class="pwd-bar" id="pwdBar2"></span>
+            <span class="pwd-bar" id="pwdBar3"></span>
+            <span class="pwd-bar" id="pwdBar4"></span>
+          </div>
+          <div class="pwd-checklist">
+            <span id="chkLen">○ 6+ characters</span>
+            <span id="chkUpper">○ Uppercase letter</span>
+            <span id="chkNum">○ Number or symbol</span>
+            <span id="chkMatch">○ Passwords match</span>
           </div>
         </div>
 
@@ -251,6 +287,68 @@
       } else {
         App.showToast(res.message, "error");
       }
+    }
+
+    function toggleRegPassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+      btn.classList.toggle("active", isHidden);
+    }
+
+    function updatePasswordStrength() {
+      const pwd = document.getElementById("regPassword")?.value || "";
+      const confirmPwd = document.getElementById("regConfirmPassword")?.value || "";
+      const box = document.getElementById("pwdStrengthBox");
+      if (!box) return;
+
+      if (!pwd && !confirmPwd) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+
+      const hasLen = pwd.length >= 6;
+      const hasUpper = /[A-Z]/.test(pwd);
+      const hasNumSym = /[0-9!@#$%^&*(),.?":{}|<>]/.test(pwd);
+      const isStrongLen = pwd.length >= 10;
+      const matches = pwd.length > 0 && pwd === confirmPwd;
+
+      let score = 0;
+      if (hasLen) score++;
+      if (hasUpper) score++;
+      if (hasNumSym) score++;
+      if (isStrongLen) score++;
+
+      const labels = ["Too Short", "Fair", "Good", "Strong", "Very Strong"];
+      const colors = ["#ef4444", "#f59e0b", "#3b82f6", "#10b981", "#059669"];
+      const labelEl = document.getElementById("pwdStrengthLabel");
+
+      if (labelEl) {
+        labelEl.textContent = labels[score];
+        labelEl.style.color = colors[score];
+      }
+
+      for (let i = 1; i <= 4; i++) {
+        const bar = document.getElementById(`pwdBar${i}`);
+        if (bar) {
+          bar.style.backgroundColor = i <= score ? colors[score] : "var(--border)";
+        }
+      }
+
+      const setCheck = (id, ok, text) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = (ok ? "✓ " : "○ ") + text;
+        el.classList.toggle("is-valid", ok);
+      };
+
+      setCheck("chkLen", hasLen, "6+ characters");
+      setCheck("chkUpper", hasUpper, "Uppercase letter");
+      setCheck("chkNum", hasNumSym, "Number or symbol");
+      setCheck("chkMatch", matches, "Passwords match");
     }
   </script>
 </body>

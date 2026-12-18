@@ -4570,6 +4570,91 @@ ul, ol {
   }
 }
 
+/* --- Auth Password Visibility Toggle & Strength Meter --- */
+.input-with-toggle {
+  position: relative;
+}
+
+.input-with-toggle .form-control {
+  padding-right: 2.6rem;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  transition: color 0.2s, background-color 0.2s;
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn.active {
+  color: var(--brand);
+  background: var(--brand-light);
+}
+
+.input-icon-wrap .password-toggle-btn svg {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  color: inherit;
+  pointer-events: auto;
+}
+
+.pwd-strength-box {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.pwd-strength-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.45rem;
+}
+
+.pwd-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.pwd-bar {
+  height: 5px;
+  border-radius: var(--radius-full);
+  background-color: var(--border);
+  transition: background-color 0.25s ease;
+}
+
+.pwd-checklist {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pwd-checklist span.is-valid {
+  color: #10b981;
+  font-weight: 700;
+}
+
 
 
 
