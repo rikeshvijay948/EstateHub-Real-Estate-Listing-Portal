@@ -4655,6 +4655,35 @@ ul, ol {
   font-weight: 700;
 }
 
+/* --- Contact Page Interactive Advisory Hubs --- */
+.hub-item-card {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-alt);
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.hub-item-card:hover,
+.hub-item-card.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-light);
+}
+
+.hub-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hub-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
 
 
 
