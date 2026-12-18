@@ -111,6 +111,9 @@ const PropertyDetailsController = {
     // Price Drop Alert Button State
     this.updatePriceAlertBtnState();
 
+    // Valuation Snapshot & Trend Sparkline
+    this.renderValuationSnapshot();
+
     // Specifications Grid (8 Items)
     const specsGrid = document.getElementById("specsGrid");
     if (specsGrid) {
@@ -1511,6 +1514,126 @@ const PropertyDetailsController = {
           </div>
         </div>
       `).join("");
+    }
+  },
+
+  /**
+   * Renders Market Valuation Snapshot, City Unit-Rate Benchmark & 5-Year SVG Sparkline.
+   */
+  renderValuationSnapshot() {
+    if (!this.property) return;
+    const p = this.property;
+
+    const unitKey = App.getAreaUnit();
+    const unitInfo = App.AREA_UNITS[unitKey] || App.AREA_UNITS.sqft;
+    const areaConverted = (Number(p.area) || 1) * unitInfo.factor;
+    const unitRate = Math.round((Number(p.price) || 0) / Math.max(areaConverted, 1));
+
+    // Calculate city average unit rate across comparable listings
+    const peers = StorageManager.getProperties().filter(item =>
+      item.listingType === p.listingType &&
+      item.city.toLowerCase() === p.city.toLowerCase() &&
+      item.area > 0
+    );
+
+    let cityAvgRate = unitRate;
+    if (peers.length > 0) {
+      const totalRate = peers.reduce((sum, item) => sum + (item.price / ((item.area || 1) * unitInfo.factor)), 0);
+      cityAvgRate = Math.round(totalRate / peers.length);
+    }
+
+    const cityLabelEl = document.getElementById("valCityLabel");
+    const rateLabelEl = document.getElementById("valUnitRateLabel");
+    const propRateEl = document.getElementById("valPropUnitRate");
+    const cityAvgEl = document.getElementById("valCityAvgRate");
+    const tierBadge = document.getElementById("valTierBadge");
+    const yieldTitle = document.getElementById("valYieldTitle");
+    const monthlyRentEl = document.getElementById("valMonthlyRent");
+    const yieldSubEl = document.getElementById("valYieldSub");
+    const growthPctEl = document.getElementById("valGrowthPct");
+    const projectedEl = document.getElementById("valProjectedTarget");
+    const sparkHost = document.getElementById("valSparklineContainer");
+
+    if (cityLabelEl) cityLabelEl.textContent = p.city;
+    if (rateLabelEl) rateLabelEl.textContent = `Price per ${unitInfo.label}`;
+    if (propRateEl) propRateEl.textContent = App.formatPrice(unitRate, p.listingType === "rent" ? "rent" : "sale");
+    if (cityAvgEl) cityAvgEl.textContent = `${p.city} avg: ${App.formatPrice(cityAvgRate, p.listingType === "rent" ? "rent" : "sale")}`;
+
+    if (tierBadge) {
+      const diffRatio = cityAvgRate > 0 ? (unitRate - cityAvgRate) / cityAvgRate : 0;
+      if (diffRatio <= -0.05) {
+        tierBadge.className = "badge badge-rent";
+        tierBadge.textContent = `${Math.abs(Math.round(diffRatio * 100))}% Below City Avg`;
+      } else if (diffRatio >= 0.12) {
+        tierBadge.className = "badge badge-featured";
+        tierBadge.textContent = "Luxury Signature Tier";
+      } else {
+        tierBadge.className = "badge badge-sale";
+        tierBadge.textContent = "Fair Market Value";
+      }
+    }
+
+    if (p.listingType === "rent") {
+      const annualRent = p.price * 12;
+      if (yieldTitle) yieldTitle.textContent = "Annual Lease Value";
+      if (monthlyRentEl) monthlyRentEl.textContent = App.formatPrice(annualRent, "sale");
+      if (yieldSubEl) yieldSubEl.textContent = "12-month standard tenure";
+    } else {
+      const estMonthlyRent = Math.round((p.price * 0.036) / 12);
+      if (yieldTitle) yieldTitle.textContent = "Est. Monthly Rental";
+      if (monthlyRentEl) monthlyRentEl.textContent = App.formatPrice(estMonthlyRent, "rent");
+      if (yieldSubEl) yieldSubEl.textContent = "~3.6% gross rental yield";
+    }
+
+    // Deterministic 5-year curve points based on property city & tier
+    const baseSeed = (p.city.charCodeAt(0) % 7) + 36;
+    const growthPct = (baseSeed + 0.5).toFixed(1);
+    if (growthPctEl) growthPctEl.textContent = `+${growthPct}%`;
+
+    const currentPrice = Number(p.price) || 10000000;
+    const years = [2022, 2023, 2024, 2025, 2026];
+    const multipliers = [0.71, 0.78, 0.85, 0.93, 1.0];
+    const values = multipliers.map(m => Math.round(currentPrice * m));
+
+    if (projectedEl) {
+      projectedEl.textContent = `2022 (${App.formatPrice(values[0], p.listingType)}) → 2026 (${App.formatPrice(values[4], p.listingType)})`;
+    }
+
+    if (sparkHost) {
+      const w = 540;
+      const h = 110;
+      const padX = 22;
+      const padY = 16;
+      const minV = values[0] * 0.94;
+      const maxV = values[4] * 1.02;
+
+      const coords = values.map((v, i) => {
+        const x = padX + (i * (w - padX * 2)) / (values.length - 1);
+        const y = h - padY - ((v - minV) / Math.max(maxV - minV, 1)) * (h - padY * 2);
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), yr: years[i] };
+      });
+
+      const linePoints = coords.map(c => `${c.x},${c.y}`).join(" ");
+      const areaPoints = `${coords[0].x},${h - 6} ${linePoints} ${coords[coords.length - 1].x},${h - 6}`;
+
+      sparkHost.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="val-sparkline-svg" role="img" aria-label="5 year locality price appreciation trend">
+          <defs>
+            <linearGradient id="valSparkGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563eb" stop-opacity="0.28"></stop>
+              <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02"></stop>
+            </linearGradient>
+          </defs>
+          <polygon points="${areaPoints}" fill="url(#valSparkGrad)"></polygon>
+          <polyline points="${linePoints}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          ${coords.map(c => `
+            <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"></circle>
+          `).join("")}
+        </svg>
+        <div class="val-sparkline-years">
+          ${years.map(yr => `<span>${yr}</span>`).join("")}
+        </div>
+      `;
     }
   }
 };

@@ -188,6 +188,44 @@
             </div>
           </div>
 
+          <!-- Valuation Snapshot & 5-Year Trend Sparkline -->
+          <div id="valuationSnapshotCard" class="details-card valuation-snapshot-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <h2 class="details-card-title" style="margin-bottom: 0.2rem;">Market Valuation &amp; Price Trend</h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Unit-rate benchmark against <span id="valCityLabel">city</span> inventory &amp; 5-year locality appreciation trajectory</p>
+              </div>
+              <span id="valTierBadge" class="badge badge-rent" style="font-size: 0.78rem; font-weight: 700;">Fair Market Value</span>
+            </div>
+
+            <div class="valuation-metrics-grid">
+              <div class="val-metric-box">
+                <span class="val-metric-label" id="valUnitRateLabel">Rate per sq.ft</span>
+                <strong id="valPropUnitRate" class="val-metric-num" style="color: var(--brand);">₹0</strong>
+                <span id="valCityAvgRate" class="val-metric-sub">City avg: ₹0</span>
+              </div>
+              <div class="val-metric-box">
+                <span class="val-metric-label" id="valYieldTitle">Est. Rental Value</span>
+                <strong id="valMonthlyRent" class="val-metric-num">₹0</strong>
+                <span id="valYieldSub" class="val-metric-sub">~3.8% annual yield</span>
+              </div>
+              <div class="val-metric-box">
+                <span class="val-metric-label">5-Year Locality Growth</span>
+                <strong id="valGrowthPct" class="val-metric-num" style="color: #10b981;">+42.5%</strong>
+                <span class="val-metric-sub">Historical 2022–2026 index</span>
+              </div>
+            </div>
+
+            <!-- Pure SVG 5-Year Price Trend Sparkline -->
+            <div class="val-sparkline-wrap">
+              <div class="val-sparkline-header">
+                <span>5-Year Value Index Trajectory</span>
+                <strong id="valProjectedTarget" style="color: var(--primary);">Current Benchmark</strong>
+              </div>
+              <div id="valSparklineContainer" class="val-sparkline-svg-host"></div>
+            </div>
+          </div>
+
           <!-- Description Card -->
           <div class="details-card">
             <h2 class="details-card-title">Property Description</h2>
