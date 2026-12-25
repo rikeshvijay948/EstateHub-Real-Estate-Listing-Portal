@@ -18,7 +18,9 @@
 - **🔍 Multi-Facet Filter Engine**: Real-time filtering across keyword search, listing type, Indian cities (Mumbai, Bangalore, Hyderabad, Chennai, Pune, Goa, etc.), property type, price sliders, bedrooms (1–4+ BHK), area, and amenities.
 - **🔀 Grid / List View Layout Toggle**: Switch dynamically between spacious 3-column cards and detailed horizontal list-view cards with quick filter chips (Under ₹1 Cr, For Rent, Apartments, Villas, 3+ BHK).
 - **🌓 Dark Mode & Light Mode**: Complete theme toggle with adaptive color palettes, smooth transition variables, and localStorage persistence.
-- **⚖️ Side-by-Side Property Comparison**: Compare up to 3 properties simultaneously via a floating comparison dock and responsive side-by-side spec modal.
+- **⚖️ Side-by-Side Property Comparison & Best Value Highlighting**: Compare up to 3 properties simultaneously via a floating dock, highlighting the best unit-area rate, year built, furnishing status, and offering 1-click CSV export.
+- **⌨️ Global Ctrl+K Quick Search Command Palette**: Instant portal-wide keyboard search (`Ctrl+K` / `Cmd+K` / `/`) across live property listings, cities, and key workflows with arrow-key navigation.
+- **🧭 Section Jump Navigation & Back-to-Top UX**: Sticky section jump pills on property details (`Overview`, `Valuation`, `Neighborhood`, `Virtual Tour`, `EMI Estimator`, `Reviews`) plus a portal-wide smooth scroll-to-top button.
 - **🖨️ Printable Property Brochure**: One-click printable real estate sales flyer with clean `@media print` styling, hiding unnecessary UI elements and highlighting photos, specs, and agent details.
 - **🌟 Verified Customer Reviews & Ratings**: Interactive 5-star rating submission form, calculated averages, and persistent review lists.
 - **🕒 Recently Viewed Properties**: Automated browsing history tracking displayed on homepage and listing details with clear history controls.
