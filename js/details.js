@@ -1630,11 +1630,27 @@ const PropertyDetailsController = {
             <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"></circle>
           `).join("")}
         </svg>
-        <div class="val-sparkline-years">
+      <div class="val-sparkline-years">
           ${years.map(yr => `<span>${yr}</span>`).join("")}
         </div>
       `;
     }
+  },
+
+  /**
+   * Smoothly scrolls to a property detail section and activates its jump pill.
+   */
+  jumpToSection(sectionId) {
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+
+    document.querySelectorAll(".jump-pill").forEach(pill => {
+      pill.classList.toggle("active", pill.dataset.target === sectionId);
+    });
+
+    const yOffset = -88;
+    const y = target.getBoundingClientRect().top + window.pageYOffset + yOffset;
+    window.scrollTo({ top: y, behavior: "smooth" });
   }
 };
 
