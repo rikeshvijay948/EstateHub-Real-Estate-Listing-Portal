@@ -55,10 +55,10 @@ const App = {
       if (detailRecent && typeof PropertyDetailsController !== "undefined" && PropertyDetailsController.property) {
         this.renderRecentlyViewedGrid("recentlyViewedGrid", "recentlyViewedSection", PropertyDetailsController.property.id);
       }
-      if (typeof this.renderComparisonModal === "function") {
+      if (typeof this.openCompareModal === "function") {
         const compModal = document.getElementById("compareModal");
         if (compModal && compModal.classList.contains("active")) {
-          this.renderComparisonModal();
+          this.openCompareModal();
         }
       }
     };
@@ -606,22 +606,45 @@ const App = {
       document.body.appendChild(modal);
     }
 
+    const unitKey = this.getAreaUnit();
+    const unitInfo = this.AREA_UNITS[unitKey] || this.AREA_UNITS.sqft;
+
+    // Identify lowest price-per-unit-area property (best value)
+    let bestValueId = null;
+    let lowestRate = Infinity;
+    list.forEach(p => {
+      if (p.area > 0) {
+        const rate = p.price / (p.area * unitInfo.factor);
+        if (rate < lowestRate) {
+          lowestRate = rate;
+          bestValueId = p.id;
+        }
+      }
+    });
+
     const rows = [
-      { label: "Preview", render: p => `<div class="compare-prop-thumb"><img src="${(p.images && p.images[0]) || this.getFallbackImage()}" alt="${p.title}" style="width:100%;height:110px;object-fit:cover;border-radius:var(--radius-md);" /><strong style="display:block;margin-top:0.4rem;font-size:0.85rem;">${p.title}</strong><a href="./property-details.html?id=${p.id}" class="btn btn-primary btn-xs mt-1" style="display:inline-block;padding:0.25rem 0.6rem;font-size:0.75rem;">View Listing</a></div>` },
+      { label: "Preview", render: p => `<div class="compare-prop-thumb"><img src="${(p.images && p.images[0]) || this.getFallbackImage()}" alt="${p.title}" style="width:100%;height:110px;object-fit:cover;border-radius:var(--radius-md);" /><strong style="display:block;margin-top:0.4rem;font-size:0.85rem;">${p.title}</strong>${String(p.id) === String(bestValueId) ? '<span class="badge badge-rent" style="display:inline-block;margin-top:0.35rem;font-size:0.7rem;font-weight:700;">★ Best Rate / ' + unitInfo.label + '</span>' : ''}<div style="margin-top:0.4rem;"><a href="./property-details.html?id=${p.id}" class="btn btn-primary btn-xs" style="display:inline-block;padding:0.25rem 0.6rem;font-size:0.75rem;">View Listing</a></div></div>` },
       { label: "Price", render: p => `<strong style="color:var(--brand);">${this.formatPrice(p.price, p.listingType)}</strong>` },
+      { label: `Rate / ${unitInfo.label}`, render: p => {
+        if (!p.area || p.area <= 0) return "N/A";
+        const rate = Math.round(p.price / (p.area * unitInfo.factor));
+        const isBest = String(p.id) === String(bestValueId);
+        return `<strong style="color:${isBest ? '#10b981' : 'var(--text-main)'};">${this.formatPrice(rate, p.listingType === 'rent' ? 'rent' : 'sale')}</strong>`;
+      }},
       { label: "Type", render: p => `<span class="badge ${p.listingType === 'rent' ? 'badge-rent' : 'badge-sale'}">${p.listingType === 'rent' ? 'For Rent' : 'For Sale'}</span> - ${p.propertyType || 'Residential'}` },
       { label: "Location", render: p => `${p.city || ''}, ${p.state || ''}` },
-      { label: "Bedrooms", render: p => `${p.bedrooms || 0} BHK` },
+      { label: "Bedrooms", render: p => p.bedrooms > 0 ? `${p.bedrooms} BHK` : "Plot / Studio" },
       { label: "Bathrooms", render: p => `${p.bathrooms || 0} Baths` },
       { label: "Super Area", render: p => `${this.formatArea(p.area)}` },
-      { label: "Furnishing", render: p => p.furnishing || "Unfurnished" },
+      { label: "Year Built", render: p => `${p.yearBuilt || 2024}` },
+      { label: "Furnishing", render: p => p.furnishedStatus || p.furnishing || "Semi-Furnished" },
       { label: "Amenities", render: p => (p.amenities && p.amenities.length > 0) ? `<div style="display:flex;flex-wrap:wrap;gap:0.25rem;">${p.amenities.map(a => `<span class="badge" style="font-size:0.7rem;background:var(--bg-card);border:1px solid var(--border);">${a}</span>`).join('')}</div>` : "N/A" }
     ];
 
     modal.innerHTML = `
       <div class="modal-dialog modal-lg" style="max-width:960px;width:95%;">
         <div class="modal-header">
-          <h3 class="modal-title">Property Comparison</h3>
+          <h3 class="modal-title">Property Comparison (${list.length} Selected)</h3>
           <button type="button" class="modal-close" onclick="App.closeCompareModal()">&times;</button>
         </div>
         <div class="modal-body" style="overflow-x:auto;">
@@ -642,15 +665,45 @@ const App = {
             </tbody>
           </table>
         </div>
-        <div class="modal-footer" style="display:flex;justify-content:space-between;">
-          <button type="button" class="btn btn-outline" onclick="App.clearCompare(); App.closeCompareModal();">Clear All</button>
-          <button type="button" class="btn btn-secondary" onclick="App.closeCompareModal()">Close</button>
+        <div class="modal-footer" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+          <div style="display:flex;gap:0.5rem;">
+            <button type="button" class="btn btn-outline" onclick="App.clearCompare(); App.closeCompareModal();">Clear All</button>
+            <button type="button" class="btn btn-outline" onclick="App.exportComparedCsv()">Export CSV</button>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="App.closeCompareModal()">Close</button>
         </div>
       </div>
     `;
 
     modal.classList.add("active");
     document.body.style.overflow = "hidden";
+  },
+
+  /**
+   * Exports properties currently in the comparison queue to CSV.
+   */
+  exportComparedCsv() {
+    const list = StorageManager.getComparedProperties();
+    if (!list || list.length === 0) return;
+
+    const headers = ["Title", "Listing Type", "Property Type", "Price (INR)", "City", "Bedrooms", "Bathrooms", "Area (sq.ft)", "Year Built", "Furnishing", "Amenities"];
+    const rows = list.map(p => [
+      p.title,
+      p.listingType === "rent" ? "Rent" : "Sale",
+      p.propertyType,
+      p.price,
+      p.city,
+      p.bedrooms || 0,
+      p.bathrooms || 0,
+      p.area || 0,
+      p.yearBuilt || 2024,
+      p.furnishedStatus || p.furnishing || "Semi-Furnished",
+      (p.amenities || []).join(" | ")
+    ]);
+
+    const dateStamp = new Date().toISOString().split("T")[0];
+    this.exportToCsv(`estatehub-comparison-${dateStamp}.csv`, headers, rows);
+    this.showToast(`Exported ${list.length} compared properties to CSV!`, "success");
   },
 
   /**
