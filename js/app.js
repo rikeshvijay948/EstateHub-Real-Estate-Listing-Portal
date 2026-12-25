@@ -19,6 +19,7 @@ const App = {
     this.setupMobileMenu();
     this.setupCompareDock();
     this.setupConciergeWidget();
+    this.setupCommandPalette();
 
     // Listen to favorites update to update header badge dynamically
     window.addEventListener("favoritesUpdated", () => {
@@ -1261,6 +1262,204 @@ const App = {
     });
 
     renderMessages();
+  },
+
+  /**
+   * Global Quick Search Command Palette (Ctrl+K / Cmd+K / '/')
+   * Allows instant navigation across live properties, cities, and portal views.
+   */
+  setupCommandPalette() {
+    if (document.getElementById("commandPaletteOverlay")) return;
+
+    // Add trigger button in navbar actions
+    const navActions = document.querySelector(".nav-actions");
+    if (navActions && !document.getElementById("cmdPaletteTriggerBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "cmdPaletteTriggerBtn";
+      btn.className = "cmd-trigger-btn";
+      btn.setAttribute("title", "Quick Search (Ctrl+K)");
+      btn.setAttribute("aria-label", "Quick Search");
+      btn.innerHTML = `
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span class="cmd-trigger-text">Search</span>
+        <kbd class="cmd-kbd">Ctrl K</kbd>
+      `;
+      const currSel = document.getElementById("currencySelector");
+      if (currSel) {
+        navActions.insertBefore(btn, currSel);
+      } else {
+        navActions.prepend(btn);
+      }
+      btn.addEventListener("click", () => openPalette());
+    }
+
+    const overlay = document.createElement("div");
+    overlay.id = "commandPaletteOverlay";
+    overlay.className = "cmd-overlay";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.innerHTML = `
+      <div class="cmd-dialog" role="dialog" aria-label="Quick Search Palette">
+        <div class="cmd-search-bar">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--brand); flex-shrink: 0;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="cmdSearchInput" class="cmd-input" placeholder="Jump to property, city (e.g. Worli, Villa, Goa), or dashboard..." autocomplete="off" />
+          <kbd class="cmd-esc-kbd">ESC</kbd>
+        </div>
+        <div id="cmdResultsList" class="cmd-results-list"></div>
+        <div class="cmd-footer-hints">
+          <span><kbd>&uarr;&darr;</kbd> Navigate</span>
+          <span><kbd>Enter</kbd> Open</span>
+          <span><kbd>Esc</kbd> Close</span>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const input = document.getElementById("cmdSearchInput");
+    const listEl = document.getElementById("cmdResultsList");
+    let activeIdx = 0;
+    let currentItems = [];
+
+    const escapeHtml = (str) => String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    const quickNavItems = [
+      { title: "Browse All Properties", subtitle: "Directory & multi-facet filters", badge: "Page", url: "./properties.html" },
+      { title: "Agent & Seller Dashboard", subtitle: "Listings, analytics, tours & alerts", badge: "Page", url: "./dashboard.html" },
+      { title: "Saved Wishlist & Buyer Notes", subtitle: "Compare saved properties & tags", badge: "Page", url: "./favorites.html" },
+      { title: "Post a Free Listing", subtitle: "Sell or rent your property", badge: "Action", url: "./add-property.html" },
+      { title: "Contact Advisory Support", subtitle: "Regional hubs & interactive FAQs", badge: "Page", url: "./contact.html" }
+    ];
+
+    const cityShortcuts = ["Mumbai", "Bangalore", "Hyderabad", "Chennai", "Pune", "Goa"].map(c => ({
+      title: `Properties in ${c}`,
+      subtitle: `Explore verified homes & rentals in ${c}`,
+      badge: "City",
+      url: `./properties.html?city=${encodeURIComponent(c)}`
+    }));
+
+    const renderResults = (queryText = "") => {
+      const q = queryText.trim().toLowerCase();
+      const props = StorageManager.getProperties();
+
+      const matchedProps = props
+        .filter(p => !q ||
+          p.title.toLowerCase().includes(q) ||
+          p.city.toLowerCase().includes(q) ||
+          (p.address || "").toLowerCase().includes(q) ||
+          (p.propertyType || "").toLowerCase().includes(q)
+        )
+        .slice(0, q ? 6 : 4)
+        .map(p => ({
+          title: p.title,
+          subtitle: `${p.city} • ${p.propertyType} • ${this.formatPrice(p.price, p.listingType)}`,
+          badge: p.listingType === "rent" ? "Rent" : "Sale",
+          thumb: (p.images && p.images[0]) || this.getFallbackImage(),
+          url: `./property-details.html?id=${p.id}`
+        }));
+
+      const matchedCities = cityShortcuts.filter(c => !q || c.title.toLowerCase().includes(q)).slice(0, q ? 3 : 2);
+      const matchedNav = quickNavItems.filter(n => !q || n.title.toLowerCase().includes(q) || n.subtitle.toLowerCase().includes(q)).slice(0, q ? 4 : 3);
+
+      currentItems = [...matchedProps, ...matchedCities, ...matchedNav];
+      activeIdx = 0;
+
+      if (currentItems.length === 0) {
+        listEl.innerHTML = `<div class="cmd-empty">No matching properties or shortcuts found for "<strong>${escapeHtml(queryText)}</strong>".</div>`;
+        return;
+      }
+
+      listEl.innerHTML = currentItems.map((item, idx) => `
+        <a href="${item.url}" class="cmd-result-item ${idx === 0 ? "is-active" : ""}" data-cmd-idx="${idx}">
+          ${item.thumb
+            ? `<img src="${item.thumb}" alt="" class="cmd-item-thumb" />`
+            : `<div class="cmd-item-icon">${item.badge === "City" ? "📍" : "⚡"}</div>`
+          }
+          <div class="cmd-item-text">
+            <div class="cmd-item-title">${escapeHtml(item.title)}</div>
+            <div class="cmd-item-sub">${escapeHtml(item.subtitle)}</div>
+          </div>
+          <span class="cmd-item-badge">${escapeHtml(item.badge)}</span>
+        </a>
+      `).join("");
+
+      listEl.querySelectorAll(".cmd-result-item").forEach(el => {
+        el.addEventListener("mouseenter", () => {
+          activeIdx = Number(el.dataset.cmdIdx);
+          updateActiveHighlight();
+        });
+      });
+    };
+
+    const updateActiveHighlight = () => {
+      listEl.querySelectorAll(".cmd-result-item").forEach((el, idx) => {
+        const active = idx === activeIdx;
+        el.classList.toggle("is-active", active);
+        if (active) el.scrollIntoView({ block: "nearest" });
+      });
+    };
+
+    const openPalette = () => {
+      overlay.classList.add("open");
+      overlay.setAttribute("aria-hidden", "false");
+      input.value = "";
+      renderResults("");
+      setTimeout(() => input.focus(), 40);
+    };
+
+    const closePalette = () => {
+      overlay.classList.remove("open");
+      overlay.setAttribute("aria-hidden", "true");
+    };
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closePalette();
+    });
+
+    input.addEventListener("input", (e) => renderResults(e.target.value));
+
+    input.addEventListener("keydown", (e) => {
+      if (currentItems.length === 0) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % currentItems.length;
+        updateActiveHighlight();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + currentItems.length) % currentItems.length;
+        updateActiveHighlight();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const chosen = currentItems[activeIdx];
+        if (chosen && chosen.url) window.location.href = chosen.url;
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+      const isTyping = tag === "input" || tag === "textarea" || tag === "select";
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (overlay.classList.contains("open")) closePalette();
+        else openPalette();
+      } else if (e.key === "/" && !isTyping && !overlay.classList.contains("open")) {
+        e.preventDefault();
+        openPalette();
+      } else if (e.key === "Escape" && overlay.classList.contains("open")) {
+        closePalette();
+      }
+    });
   }
 };
 
